@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}{{ record_type|title }} Records{% endblock %}
+
+{% block extra_style %}
+<style>
+    .table-wrap { overflow-x: auto; padding: 22px; }
+    table { width: 100%; border-collapse: collapse; background: white; }
+    th {
+        padding: 13px 14px;
+        color: white;
+        background: var(--green);
+        text-align: left;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: .4px;
+    }
+    td { padding: 13px 14px; border-bottom: 1px solid #e7eddd; }
+    tbody tr:hover { background: #f5f8f0; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .toolbar {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 20px 22px 0;
+    }
+    .filter-form { display: flex; align-items: end; flex-wrap: wrap; gap: 9px; }
+    .filter-form label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
+    .filter-form input[type="search"],
+    select {
+        min-width: 190px;
+        min-height: 40px;
+        padding: 8px 10px;
+        border: 1px solid #ccd8bf;
+        border-radius: 8px;
+        background: white;
+        color: var(--text);
+        font: inherit;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .actions .button { min-height: 34px; padding: 6px 11px; font-size: 13px; }
+    .empty { padding: 28px; color: #71806b; text-align: center; }
+    .record-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 0 22px 22px;
+    }
+    .record-page-link {
+        min-width: 36px;
+        padding: 8px 11px;
+        border-radius: 8px;
+        color: var(--green-dark);
+        background: var(--green-light);
+        text-align: center;
+        text-decoration: none;
+        font-weight: 600;
+    }
+    .record-page-link:hover { filter: brightness(.95); color: var(--green-dark); }
+    .record-page-current { color: white; background: var(--green-dark); }
+    .page-summary { width: 100%; color: #71806b; text-align: center; font-size: 13px; }
+    @media (max-width: 600px) {
+        .table-wrap { padding: 12px; }
+        .toolbar { padding: 14px 12px 0; }
+        .filter-form { align-items: stretch; width: 100%; }
+        .filter-form label { flex: 1; }
+        .filter-form input[type="search"],
+        select { width: 100%; min-width: 0; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+    <header class="card-heading">
+        <h1>{{ record_type|title }} Records</h1>
+        {% if is_teacher %}
+        <a class="button button-light" href="{% url 'add_teacher' %}">+ Add Teacher</a>
+        {% else %}
+        <a class="button button-light" href="{% url 'add_student' %}">+ Add Student</a>
+        {% endif %}
+    </header>
+
+    <div class="toolbar">
+        <form class="filter-form" method="get">
+            <label for="search">Search {{ record_type }}s
+                <input
+                    id="search"
+                    type="search"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="ID, name, email..."
+                >
+            </label>
+            {% if is_teacher %}
+            <label for="department">Filter by department
+                <select id="department" name="department">
+                    <option value="">All departments</option>
+                    {% for department in departments %}
+                    <option value="{{ department }}" {% if department == department_filter %}selected{% endif %}>{{ department }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="button button-primary" type="submit">Apply</button>
+            {% if department_filter or search_query %}
+            <a class="button button-secondary" href="{% url 'teachers_list' %}">Clear</a>
+            {% endif %}
+            {% else %}
+            <label for="course">Filter by course
+                <select id="course" name="course">
+                    <option value="">All courses</option>
+                    {% for course in courses %}
+                    <option value="{{ course }}" {% if course == course_filter %}selected{% endif %}>{{ course }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="button button-primary" type="submit">Apply</button>
+            {% if course_filter or search_query %}
+            <a class="button button-secondary" href="{% url 'students_list' %}">Clear</a>
+            {% endif %}
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>{% if is_teacher %}Teacher ID{% else %}Student ID{% endif %}</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>{% if is_teacher %}Department{% else %}Course{% endif %}</th>
+                    {% if not is_teacher %}<th>Year Level</th>{% endif %}
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                <tr>
+                    <td>{% if is_teacher %}{{ record.teacher_id }}{% else %}{{ record.student_id }}{% endif %}</td>
+                    <td>{{ record.full_name }}</td>
+                    <td>{{ record.email|default:"-" }}</td>
+                    <td>{% if is_teacher %}{{ record.department }}{% else %}{{ record.course }}{% endif %}</td>
+                    {% if not is_teacher %}<td>{{ record.year_level }}</td>{% endif %}
+                    <td>
+                        <div class="actions">
+                            {% if is_teacher %}
+                            <a class="button button-secondary" href="{% url 'edit_teacher' record.pk %}">Edit</a>
+                            <a class="button button-danger" href="{% url 'delete_teacher' record.pk %}">Delete</a>
+                            {% else %}
+                            <a class="button button-secondary" href="{% url 'edit_student' record.pk %}">Edit</a>
+                            <a class="button button-danger" href="{% url 'delete_student' record.pk %}">Delete</a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td class="empty" colspan="{% if is_teacher %}5{% else %}6{% endif %}">No {{ record_type }} records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="record-pagination" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+            {% if query_string %}<a class="record-page-link" href="?{{ query_string }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>
+            {% else %}<a class="record-page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+        {% endif %}
+        {% for page_number in page_obj.paginator.page_range %}
+            {% if page_number == page_obj.number %}
+            <span class="record-page-link record-page-current" aria-current="page">{{ page_number }}</span>
+            {% elif query_string %}
+            <a class="record-page-link" href="?{{ query_string }}&amp;page={{ page_number }}">{{ page_number }}</a>
+            {% else %}
+            <a class="record-page-link" href="?page={{ page_number }}">{{ page_number }}</a>
+            {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+            {% if query_string %}<a class="record-page-link" href="?{{ query_string }}&amp;page={{ page_obj.next_page_number }}">Next</a>
+            {% else %}<a class="record-page-link" href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+        {% endif %}
+        <span class="page-summary">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} - {{ page_obj.paginator.count }} total</span>
+    </nav>
+    {% endif %}
+</section>
+{% endblock %}

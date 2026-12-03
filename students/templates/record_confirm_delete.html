@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Delete {{ record_type|title }}{% endblock %}
+
+{% block extra_style %}
+<style>
+    .delete-card { max-width: 600px; margin: 0 auto; }
+    .delete-body { padding: 26px; display: grid; gap: 16px; }
+    .delete-body p { margin: 0; }
+    .record-meta {
+        padding: 14px 16px;
+        border: 1px solid #dce6d2;
+        border-radius: 10px;
+        background: var(--cream);
+        font-size: 14px;
+        display: grid;
+        gap: 6px;
+    }
+    .delete-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="card delete-card">
+    <header class="card-heading">
+        <h1>Delete {{ record_type|title }}</h1>
+    </header>
+    <div class="delete-body">
+        <p>Are you sure you want to permanently delete this {{ record_type }} record?</p>
+        <div class="record-meta">
+            <div><strong>ID:</strong> {% if record_type == "teacher" %}{{ record.teacher_id }}{% else %}{{ record.student_id }}{% endif %}</div>
+            <div><strong>Name:</strong> {{ record.full_name }}</div>
+            {% if record_type == "teacher" %}
+            <div><strong>Department:</strong> {{ record.department }}</div>
+            {% else %}
+            <div><strong>Course:</strong> {{ record.course }} (Year {{ record.year_level }})</div>
+            {% endif %}
+        </div>
+        <form class="delete-actions" method="post">
+            {% csrf_token %}
+            <button class="button button-danger" type="submit">Yes, delete</button>
+            {% if record_type == "teacher" %}
+            <a class="button button-secondary" href="{% url 'teachers_list' %}">Cancel</a>
+            {% else %}
+            <a class="button button-secondary" href="{% url 'students_list' %}">Cancel</a>
+            {% endif %}
+        </form>
+    </div>
+</section>
+{% endblock %}

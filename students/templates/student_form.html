@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} {{ record_type|title }}{% endblock %}
+
+{% block extra_style %}
+<style>
+    .form-card { max-width: 650px; margin: 0 auto; padding: 28px; }
+    .form-card h1 { margin-bottom: 24px; color: var(--green-dark); }
+    .form-card form .mb-3 { margin-bottom: 17px !important; }
+    .form-card form label { font-weight: 650; }
+    input, select {
+        width: 100%;
+        min-height: 42px;
+        padding: 10px 12px;
+        border: 1px solid #ccd8bf;
+        border-radius: 8px;
+        color: var(--text);
+        background: white;
+        font: inherit;
+    }
+    .helptext { color: #71806b; font-size: 13px; }
+    .errorlist { margin: 3px 0 0; padding: 0; color: var(--danger); list-style: none; }
+    .form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    @media (max-width: 600px) { .form-card { padding: 20px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="card form-card">
+    <h1>{% if is_edit %}Edit{% else %}Add{% endif %} {{ record_type|title }}</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <div class="form-actions">
+            <button class="button button-primary" type="submit">Save {{ record_type|title }}</button>
+            {% if record_type == "teacher" %}
+            <a class="button button-secondary" href="{% url 'teachers_list' %}">Cancel</a>
+            {% else %}
+            <a class="button button-secondary" href="{% url 'students_list' %}">Cancel</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+{% endblock %}
